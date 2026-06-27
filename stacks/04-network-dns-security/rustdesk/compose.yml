@@ -1,0 +1,62 @@
+services:
+  rustdesk-hbbs:
+    image: rustdesk/rustdesk-server:${RUSTDESK_VERSION:-latest}
+    container_name: rustdesk-hbbs
+    restart: unless-stopped
+
+    env_file:
+      - ../../../.env
+
+    environment:
+      TZ: ${TZ}
+
+    # hbbs = ID/rendezvous server (registration, heartbeat, NAT hole-punching).
+    # Optional: pin the relay address handed to clients, e.g.
+    #   RUSTDESK_HBBS_EXTRA_ARGS=-r rustdesk.example.com:21117
+    command: hbbs ${RUSTDESK_HBBS_EXTRA_ARGS:-}
+
+    volumes:
+      # Holds id_ed25519[.pub] (the key) + sqlite db. Shared with hbbr.
+      - ${DATA_ROOT}/rustdesk:/root
+
+    # host networking is REQUIRED so hbbs sees the client's real source IP and
+    # gets UDP 21116 for NAT-type detection / hole punching. Bridge + published
+    # ports SNAT the source IP and break direct P2P. (Linux hosts only.)
+    network_mode: host
+
+    # ----------------------------
+    # Labels (optional)
+    # ----------------------------
+    # labels:
+    #   # Diun (image-update notifications) - opt in:
+    #   - diun.enable=true
+    #   # Tugtainer - uncomment to EXCLUDE this container from auto-updates:
+    #   # - dev.quenary.tugtainer.protected=true
+
+  rustdesk-hbbr:
+    image: rustdesk/rustdesk-server:${RUSTDESK_VERSION:-latest}
+    container_name: rustdesk-hbbr
+    restart: unless-stopped
+
+    env_file:
+      - ../../../.env
+
+    environment:
+      TZ: ${TZ}
+
+    # hbbr = relay server (used when a direct P2P connection can't be made).
+    command: hbbr
+
+    volumes:
+      - ${DATA_ROOT}/rustdesk:/root
+
+    network_mode: host
+
+    # ----------------------------
+    # Labels (optional)
+    # ----------------------------
+    # labels:
+    #   # Diun (image-update notifications) - opt in:
+    #   - diun.enable=true
+    #   # Tugtainer - uncomment to EXCLUDE this container from auto-updates:
+    #   # - dev.quenary.tugtainer.protected=true
