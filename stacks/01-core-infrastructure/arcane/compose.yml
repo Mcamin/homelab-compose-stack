@@ -1,0 +1,65 @@
+services:
+  arcane:
+    image: ghcr.io/getarcaneapp/manager:latest
+    container_name: arcane
+    restart: unless-stopped
+
+    env_file:
+      - ../../../.env
+
+    environment:
+      TZ: ${TZ}
+      # Secrets — generate strong random values (see .env.example). Never commit real values.
+      ENCRYPTION_KEY: ${ARCANE_ENCRYPTION_KEY}
+      JWT_SECRET: ${ARCANE_JWT_SECRET}
+      # External URL so redirects / websockets resolve correctly behind a reverse proxy
+      APP_URL: ${ARCANE_APP_URL:-https://arcane.local.example.com}
+
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      # Docker socket → lets Arcane manage the LOCAL Docker host (the built-in
+      # "Local Docker" environment). On a Swarm manager socket this env also
+      # exposes the whole Swarm workspace. Arcane protects this env (cannot delete).
+      - /var/run/docker.sock:/var/run/docker.sock
+      # Persistent app data (users, settings, registered environments)
+      - ${CONFIG_ROOT}/arcane:/app/data
+
+    ports:
+      - "${ARCANE_PORT:-3552}:3552"
+
+    networks:
+      - shared
+      - proxy
+
+    healthcheck:
+      test: ["CMD", "./arcane", "health", "--timeout", "2s"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
+
+    # ----------------------------
+    # Labels (optional)
+    # Uncomment and merge as needed.
+    # ----------------------------
+    # labels:
+    #   # Traefik
+    #   - traefik.enable=true
+    #   - traefik.http.routers.arcane.rule=Host(`${ARCANE_DOMAIN}`)
+    #   - traefik.http.routers.arcane.entrypoints=websecure
+    #   - traefik.http.routers.arcane.tls=true
+    #   - traefik.http.routers.arcane.tls.certresolver=${TRAEFIK_CERTRESOLVER}
+    #   - traefik.http.services.arcane.loadbalancer.server.port=3552
+    #
+    #   # Diun (image-update notifications) - opt in:
+    #   - diun.enable=true
+    #   # Tugtainer - uncomment to EXCLUDE this container from auto-updates:
+    #   # - dev.quenary.tugtainer.protected=true
+
+networks:
+  shared:
+    external: true
+    name: ${SHARED_NETWORK}
+  proxy:
+    external: true
+    name: ${PROXY_NETWORK}

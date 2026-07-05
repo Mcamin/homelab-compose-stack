@@ -57,7 +57,8 @@ This stack is designed to support common homelab services such as:
 
 * Media management (Jellyfin, Radarr, Sonarr)
 * Monitoring (Uptime Kuma, Grafana)
-* Infrastructure tools (Portainer, reverse proxies)
+* Infrastructure tools (Portainer, Arcane, reverse proxies)
+* Backups (Kopia)
 * Automation pipelines
 
 ---

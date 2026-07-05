@@ -1,0 +1,89 @@
+services:
+  kopia-server:
+    image: kopia/kopia:${KOPIA_VERSION:-0.21}
+    container_name: kopia-server
+    restart: unless-stopped
+    # Stable identity so Kopia's maintenance owner (root@kopia-server) survives
+    # redeploys — otherwise automatic maintenance stops.
+    hostname: kopia-server
+
+    env_file:
+      - ../../../.env
+
+    # kopia 0.21 has no *-password-file flags, so a tiny shell wrapper passes the
+    # env-var passwords into the flags. ($$ = a literal $ handed to the container shell.)
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        if [ -f /app/config/tls.cert ]; then GEN=; else GEN=--tls-generate-cert; fi;
+        exec kopia server start
+        $$GEN
+        --address=0.0.0.0:51515
+        --tls-cert-file=/app/config/tls.cert
+        --tls-key-file=/app/config/tls.key
+        --server-username="$${KOPIA_UI_USERNAME}"
+        --server-password="$${KOPIA_UI_PASSWORD}"
+        --server-control-username="$${KOPIA_CONTROL_USERNAME}"
+        --server-control-password="$${KOPIA_CONTROL_PASSWORD}"
+
+    environment:
+      TZ: ${TZ}
+      # Repository encryption password (set during `kopia repository create/connect`)
+      KOPIA_PASSWORD: ${KOPIA_REPO_PASSWORD}
+      # KopiaUI (web dashboard) login
+      KOPIA_UI_USERNAME: ${KOPIA_UI_USERNAME:-admin}
+      KOPIA_UI_PASSWORD: ${KOPIA_UI_PASSWORD}
+      # Server-control API (used by client/agent connections)
+      KOPIA_CONTROL_USERNAME: ${KOPIA_CONTROL_USERNAME:-control}
+      KOPIA_CONTROL_PASSWORD: ${KOPIA_CONTROL_PASSWORD}
+
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      # Persistent repo config + generated TLS cert (survives redeploys)
+      - ${CONFIG_ROOT}/kopia/config:/app/config
+      # Cache + logs stay as named volumes on purpose: regenerable / churning
+      - kopia-cache:/app/cache
+      - kopia-logs:/app/logs
+      # ---- Sources to back up: mount READ-ONLY under /sources ----
+      # Add one line per path you want snapshotted. Examples:
+      - ${DATA_ROOT}:/sources/data:ro
+      # - ${CONFIG_ROOT}:/sources/config:ro
+      # - /srv/documents:/sources/documents:ro
+
+    ports:
+      - "${KOPIA_PORT:-51515}:51515"
+
+    networks:
+      - shared
+      - proxy
+
+    # ----------------------------
+    # Labels (optional)
+    # Kopia serves HTTPS itself with a self-signed cert, so Traefik must talk to
+    # it over TLS AND skip backend cert verification. Uncomment and adapt.
+    # ----------------------------
+    # labels:
+    #   - traefik.enable=true
+    #   - traefik.http.routers.kopia.rule=Host(`${KOPIA_DOMAIN}`)
+    #   - traefik.http.routers.kopia.entrypoints=websecure
+    #   - traefik.http.routers.kopia.tls=true
+    #   - traefik.http.routers.kopia.tls.certresolver=${TRAEFIK_CERTRESOLVER}
+    #   - traefik.http.services.kopia.loadbalancer.server.port=51515
+    #   - traefik.http.services.kopia.loadbalancer.server.scheme=https
+    #   # Point this at a serversTransport that has insecureSkipVerify=true
+    #   # (Kopia's cert is self-signed and required for the agent protocol):
+    #   - traefik.http.services.kopia.loadbalancer.serversTransport=insecure-tls@file
+    #
+    #   - diun.enable=true
+
+volumes:
+  kopia-cache:
+  kopia-logs:
+
+networks:
+  shared:
+    external: true
+    name: ${SHARED_NETWORK}
+  proxy:
+    external: true
+    name: ${PROXY_NETWORK}
