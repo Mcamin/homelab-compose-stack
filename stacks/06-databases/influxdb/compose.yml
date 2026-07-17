@@ -1,0 +1,39 @@
+services:
+  influxdb:
+    image: influxdb:2.7
+    container_name: influxdb
+    restart: unless-stopped
+    env_file:
+      - ../../../.env
+    environment:
+      TZ: ${TZ}
+      # First-boot setup. Only runs while the data volume is empty; it is a no-op on
+      # later starts, so these values are safe to leave in place.
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: ${INFLUXDB_INIT_USERNAME:-admin}
+      DOCKER_INFLUXDB_INIT_PASSWORD: ${INFLUXDB_INIT_PASSWORD}
+      DOCKER_INFLUXDB_INIT_ORG: ${INFLUXDB_INIT_ORG:-homelab}
+      DOCKER_INFLUXDB_INIT_BUCKET: ${INFLUXDB_INIT_BUCKET:-default}
+      # Retention: a duration like 90d, or 0 for infinite.
+      DOCKER_INFLUXDB_INIT_RETENTION: ${INFLUXDB_INIT_RETENTION:-0}
+      # All-access admin token apps use to authenticate (Grafana datasource, writers).
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: ${INFLUXDB_INIT_ADMIN_TOKEN}
+    volumes:
+      - ${DATA_ROOT}/influxdb/data:/var/lib/influxdb2
+      - ${DATA_ROOT}/influxdb/config:/etc/influxdb2
+    # InfluxDB serves its web UI + HTTP API on 8086. Exposed so you can open it at
+    # http://<host>:8086. Other stacks can also reach it as host `influxdb` on the
+    # shared network. Comment the ports out if you only need internal access.
+    ports:
+      - "${INFLUXDB_PORT:-8086}:8086"
+    networks:
+      - shared
+    healthcheck:
+      test: ["CMD", "influx", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+networks:
+  shared:
+    external: true
+    name: ${SHARED_NETWORK}
