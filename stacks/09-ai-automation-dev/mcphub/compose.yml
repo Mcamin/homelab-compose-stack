@@ -1,6 +1,6 @@
 services:
   mcphub:
-    image: samanhappy/mcphub:latest
+    image: samanhappy/mcphub:1.0.26
     container_name: mcphub
     restart: unless-stopped
 

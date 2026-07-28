@@ -9,6 +9,7 @@ This stack provides a Docker Compose deployment for MCPHub with:
 - persistent application data
 - mounted MCP server configuration
 - centralized environment-driven configuration
+- pinned MCPHub image version for reproducible upgrades
 - optional Traefik integration
 - optional Diun/Tugtainer updates
 
@@ -112,3 +113,7 @@ Auto-update support is available via label:
 
 * [https://github.com/samanhappy/mcphub](https://github.com/samanhappy/mcphub)
 * [https://docs.mcphub.app/](https://docs.mcphub.app/)
+
+## Version pin
+
+This template pins MCPHub to 1.0.26, which includes fail-loud validation for pgvector embedding persistence. Review and test newer releases before changing the image tag.
