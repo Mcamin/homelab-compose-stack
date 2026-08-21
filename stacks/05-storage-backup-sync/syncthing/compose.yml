@@ -1,0 +1,59 @@
+---
+services:
+  syncthing:
+    image: lscr.io/linuxserver/syncthing:${SYNCTHING_VERSION:-2.1.3}
+    container_name: syncthing
+    hostname: syncthing
+    restart: unless-stopped
+    stop_grace_period: 1m
+
+    env_file:
+      - ../../../.env
+
+    environment:
+      PUID: ${PUID}
+      PGID: ${PGID}
+      TZ: ${TZ}
+
+    volumes:
+      - ${CONFIG_ROOT}/syncthing:/config
+      - ${DATA_ROOT}/syncthing:/data
+
+    ports:
+      # Secure default: GUI listens on localhost until an operator deliberately
+      # changes SYNCTHING_GUI_BIND or enables the Traefik labels below.
+      - "${SYNCTHING_GUI_BIND:-127.0.0.1}:${SYNCTHING_GUI_PORT:-8384}:8384"
+      - "${SYNCTHING_TRANSFER_PORT:-22000}:22000/tcp"
+      - "${SYNCTHING_TRANSFER_PORT:-22000}:22000/udp"
+      - "${SYNCTHING_DISCOVERY_PORT:-21027}:21027/udp"
+
+    networks:
+      - proxy
+
+    healthcheck:
+      test:
+        - CMD
+        - curl
+        - -fsS
+        - http://127.0.0.1:8384/rest/noauth/health
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+    # labels:
+    #   - traefik.enable=true
+    #   - traefik.http.routers.syncthing.rule=Host(`${SYNCTHING_GUI_DOMAIN}`)
+    #   - traefik.http.routers.syncthing.entrypoints=websecure
+    #   - traefik.http.routers.syncthing.tls=true
+    #   - traefik.http.routers.syncthing.tls.certresolver=${TRAEFIK_CERTRESOLVER}
+    #   - traefik.http.services.syncthing.loadbalancer.server.port=8384
+    #
+    #   - diun.enable=true
+    #   # Protect this data-bearing service from unattended Tugtainer updates.
+    #   - dev.quenary.tugtainer.protected=true
+
+networks:
+  proxy:
+    external: true
+    name: ${PROXY_NETWORK}
