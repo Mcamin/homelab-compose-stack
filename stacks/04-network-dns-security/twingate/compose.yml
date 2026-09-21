@@ -1,6 +1,6 @@
 services:
   twingate-connector:
-    image: twingate/connector:latest
+    image: twingate/connector:1.92.0
     container_name: twingate-connector
     restart: unless-stopped
     env_file:
