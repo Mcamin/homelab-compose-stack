@@ -1,0 +1,110 @@
+services:
+  linkwarden:
+    image: ghcr.io/linkwarden/linkwarden:${LINKWARDEN_VERSION:-v2.16.3}
+    init: true
+    container_name: linkwarden
+    restart: unless-stopped
+
+    env_file:
+      - path: ../../../.env
+        required: false
+
+    environment:
+      TZ: ${TZ}
+      NEXTAUTH_URL: ${LINKWARDEN_URL:?set LINKWARDEN_URL}/api/v1/auth
+      BASE_URL: ${LINKWARDEN_URL:?set LINKWARDEN_URL}
+      NEXTAUTH_SECRET: ${LINKWARDEN_NEXTAUTH_SECRET:?set LINKWARDEN_NEXTAUTH_SECRET}
+      DATABASE_URL: >-
+        postgresql://linkwarden:${LINKWARDEN_POSTGRES_PASSWORD:?set LINKWARDEN_POSTGRES_PASSWORD}@postgres:5432/linkwarden
+      STORAGE_FOLDER: /data/data
+      MEILI_HOST: http://meilisearch:7700
+      MEILI_MASTER_KEY: ${LINKWARDEN_MEILI_MASTER_KEY:?set LINKWARDEN_MEILI_MASTER_KEY}
+      NEXT_PUBLIC_DISABLE_REGISTRATION: ${LINKWARDEN_DISABLE_REGISTRATION:-false}
+      ALLOW_PRIVATE_NETWORK_ACCESS: "false"
+      ALLOW_INSECURE_TLS: "false"
+      BROWSER_LIFECYCLE: ${LINKWARDEN_BROWSER_LIFECYCLE:-on-demand}
+      BROWSER_TIMEOUT: "${LINKWARDEN_BROWSER_TIMEOUT_MINUTES:-5}"
+      ARCHIVE_TAKE_COUNT: "${LINKWARDEN_ARCHIVE_BATCH_SIZE:-5}"
+      NEXT_PUBLIC_MAX_FILE_BUFFER: "${LINKWARDEN_UPLOAD_LIMIT_MB:-50}"
+
+    volumes:
+      - ${DATA_ROOT}/linkwarden/data:/data/data
+
+    ports:
+      - "${LINKWARDEN_PORT:-3000}:3000"
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+      meilisearch:
+        condition: service_started
+
+    networks:
+      - backend
+      - proxy
+
+    healthcheck:
+      test: ["CMD", "curl", "--silent", "--fail", "http://127.0.0.1:3000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
+
+    # labels:
+    #   - traefik.enable=true
+    #   - traefik.http.routers.linkwarden.rule=Host(`${LINKWARDEN_DOMAIN}`)
+    #   - traefik.http.routers.linkwarden.entrypoints=websecure
+    #   - traefik.http.routers.linkwarden.tls=true
+    #   - traefik.http.routers.linkwarden.tls.certresolver=${TRAEFIK_CERTRESOLVER}
+    #   - traefik.http.services.linkwarden.loadbalancer.server.port=3000
+    #
+    #   - diun.enable=true
+    #   # Stateful service with startup migrations: update deliberately.
+    #   - dev.quenary.tugtainer.protected=true
+
+  postgres:
+    image: postgres:${LINKWARDEN_POSTGRES_VERSION:-16-alpine}
+    container_name: linkwarden-postgres
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: linkwarden
+      POSTGRES_USER: linkwarden
+      POSTGRES_PASSWORD: ${LINKWARDEN_POSTGRES_PASSWORD:?set LINKWARDEN_POSTGRES_PASSWORD}
+
+    volumes:
+      - ${DATA_ROOT}/linkwarden/postgres:/var/lib/postgresql/data
+
+    networks:
+      - backend
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U linkwarden -d linkwarden"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  meilisearch:
+    image: getmeili/meilisearch:${LINKWARDEN_MEILI_VERSION:-v1.13.3}
+    container_name: linkwarden-meilisearch
+    restart: unless-stopped
+
+    environment:
+      MEILI_ENV: production
+      MEILI_MASTER_KEY: ${LINKWARDEN_MEILI_MASTER_KEY:?set LINKWARDEN_MEILI_MASTER_KEY}
+      MEILI_NO_ANALYTICS: "true"
+
+    volumes:
+      - ${DATA_ROOT}/linkwarden/meilisearch:/meili_data
+
+    networks:
+      - backend
+
+networks:
+  backend:
+    driver: bridge
+    internal: true
+  proxy:
+    external: true
+    name: ${PROXY_NETWORK}
