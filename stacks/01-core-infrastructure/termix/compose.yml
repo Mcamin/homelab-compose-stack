@@ -1,0 +1,122 @@
+# Termix — self-hosted SSH, SFTP and browser remote desktop (RDP/VNC/Telnet).
+#
+# - Native remote-desktop engine (default since Termix 26.10.2): no guacd sidecar.
+# - Application state in PostgreSQL (own sidecar here); recordings, RDP drive and
+#   plugin cache in a bind-mounted data directory.
+# - The four Termix cryptographic keys are file-based secrets and never live in .env.
+
+services:
+  termix:
+    image: ghcr.io/termix-ssh/termix:${TERMIX_IMAGE_TAG:-26.10.5}
+    container_name: termix
+    restart: unless-stopped
+
+    env_file:
+      - path: ../../../.env
+        required: false
+
+    environment:
+      TZ: ${TZ}
+      PUID: "${PUID}"
+      PGID: "${PGID}"
+      PORT: "8080"
+      DATA_DIR: /app/data
+      ENABLE_SSL: "false"
+      DATABASE_DIALECT: postgres
+      DATABASE_URL: >-
+        postgres://termix:${TERMIX_POSTGRES_PASSWORD:?set TERMIX_POSTGRES_PASSWORD}@termix-postgres:5432/termix
+      DATABASE_POOL_MAX: "${TERMIX_DATABASE_POOL_MAX:-10}"
+      DATABASE_SSL: "disable"
+      JWT_SECRET_FILE: /run/secrets/termix_jwt_secret
+      # DATABASE_KEY only encrypts the SQLite dialect at rest. It is still required
+      # because TERMIX_REQUIRE_EXTERNAL_SECRETS=true expects all four keys as files.
+      DATABASE_KEY_FILE: /run/secrets/termix_database_key
+      ENCRYPTION_KEY_FILE: /run/secrets/termix_encryption_key
+      INTERNAL_AUTH_TOKEN_FILE: /run/secrets/termix_internal_auth_token
+      TERMIX_REQUIRE_EXTERNAL_SECRETS: "true"
+      ALLOW_REGISTRATION: "${TERMIX_ALLOW_REGISTRATION:-false}"
+      EXTERNAL_ALLOW_REGISTRATION: "false"
+      EXTERNAL_FORCE_HTTPS: "true"
+      TERMIX_REQUIRE_SIGNED_PLUGINS: "true"
+      TRUSTED_PROXIES: ${TERMIX_TRUSTED_PROXIES:-}
+      LOG_LEVEL: ${TERMIX_LOG_LEVEL:-info}
+      AUDIT_LOG_RETENTION_DAYS: "${TERMIX_AUDIT_LOG_RETENTION_DAYS:-365}"
+
+    volumes:
+      - ${CONFIG_ROOT}/termix/data:/app/data
+
+    secrets:
+      - termix_jwt_secret
+      - termix_database_key
+      - termix_encryption_key
+      - termix_internal_auth_token
+
+    ports:
+      - "${TERMIX_PORT:-8080}:8080"
+
+    depends_on:
+      termix-postgres:
+        condition: service_healthy
+
+    networks:
+      - backend
+      - proxy
+
+    # ----------------------------
+    # Labels (optional)
+    # Uncomment and merge as needed.
+    # ----------------------------
+    # labels:
+    #   # Traefik (WebSockets work automatically)
+    #   - traefik.enable=true
+    #   - traefik.http.routers.termix.rule=Host(`${TERMIX_DOMAIN}`)
+    #   - traefik.http.routers.termix.entrypoints=websecure
+    #   - traefik.http.routers.termix.tls=true
+    #   - traefik.http.routers.termix.tls.certresolver=${TRAEFIK_CERTRESOLVER}
+    #   - traefik.http.services.termix.loadbalancer.server.port=8080
+    #
+    #   # Diun (image-update notifications) - opt in:
+    #   - diun.enable=true
+    #   # Stateful security-sensitive service: keep Arcane from auto-updating it.
+    #   - com.getarcaneapp.arcane.updater=false
+
+  termix-postgres:
+    image: postgres:${TERMIX_POSTGRES_VERSION:-16-alpine}
+    container_name: termix-postgres
+    restart: unless-stopped
+
+    environment:
+      TZ: ${TZ}
+      POSTGRES_DB: termix
+      POSTGRES_USER: termix
+      POSTGRES_PASSWORD: ${TERMIX_POSTGRES_PASSWORD:?set TERMIX_POSTGRES_PASSWORD}
+
+    volumes:
+      - ${CONFIG_ROOT}/termix/postgres:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U termix -d termix"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+    networks:
+      - backend
+
+secrets:
+  termix_jwt_secret:
+    file: ${TERMIX_SECRETS_DIR}/jwt_secret
+  termix_database_key:
+    file: ${TERMIX_SECRETS_DIR}/database_key
+  termix_encryption_key:
+    file: ${TERMIX_SECRETS_DIR}/encryption_key
+  termix_internal_auth_token:
+    file: ${TERMIX_SECRETS_DIR}/internal_auth_token
+
+networks:
+  backend:
+    driver: bridge
+    internal: true
+  proxy:
+    external: true
+    name: ${PROXY_NETWORK}
