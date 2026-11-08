@@ -62,6 +62,39 @@ services:
     networks:
       - internal
 
+  # Optional: Kopia backup-freshness exporter (needs the kopia stack running on
+  # the shared network). Enable with: docker compose --profile kopia up -d
+  # and uncomment the kopia_state job in prometheus.yml.
+  kopia-state-exporter:
+    image: python:${KOPIA_EXPORTER_PYTHON_TAG:-3.12-alpine}
+    container_name: kopia-state-exporter
+    restart: unless-stopped
+    profiles: ["kopia"]
+    command: ["python", "/app/kopia-state-exporter.py"]
+
+    env_file:
+      - ../../../.env
+
+    environment:
+      TZ: ${TZ}
+      KOPIA_URL: ${KOPIA_EXPORTER_URL:-https://kopia-server:51515}
+      KOPIA_CONTROL_USER: ${KOPIA_CONTROL_USERNAME:-control}
+      KOPIA_CONTROL_PASSWORD: ${KOPIA_CONTROL_PASSWORD:?set KOPIA_CONTROL_PASSWORD}
+      KOPIA_TLS_CERT_FINGERPRINT: ${KOPIA_TLS_CERT_FINGERPRINT:?set KOPIA_TLS_CERT_FINGERPRINT}
+      COLLECT_INTERVAL_SECONDS: "${KOPIA_EXPORTER_INTERVAL_SECONDS:-900}"
+
+    volumes:
+      - ./kopia-state-exporter.py:/app/kopia-state-exporter.py:ro
+
+    networks:
+      - internal
+      - shared
+
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+
 networks:
   shared:
     external: true

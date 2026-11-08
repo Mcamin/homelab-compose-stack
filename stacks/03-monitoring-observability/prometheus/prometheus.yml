@@ -13,3 +13,11 @@ scrape_configs:
   - job_name: cadvisor
     static_configs:
       - targets: ["cadvisor:8080"]
+
+  # Kopia backup freshness. Uncomment after starting the exporter with
+  # `docker compose --profile kopia up -d`. The exporter itself polls Kopia
+  # every 15 min, so a 60s scrape is plenty.
+  # - job_name: kopia_state
+  #   scrape_interval: 60s
+  #   static_configs:
+  #     - targets: ["kopia-state-exporter:9375"]
