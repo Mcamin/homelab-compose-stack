@@ -1,0 +1,42 @@
+services:
+  loki:
+    image: docker.io/grafana/loki:3.7.9
+    container_name: loki
+    restart: unless-stopped
+    command:
+      - -config.file=/etc/loki/config.yaml
+
+    env_file:
+      - ../../../.env
+
+    environment:
+      TZ: ${TZ}
+
+    volumes:
+      - ./loki.yaml:/etc/loki/config.yaml:ro
+      - ${DATA_ROOT}/loki:/loki
+
+    ports:
+      - "${LOKI_PORT:-3001}:3100"
+
+    networks:
+      - shared
+
+    # labels:
+    #   # Diun (image-update notifications) - opt in:
+    #   - diun.enable=true
+    #   # Arcane - uncomment to EXCLUDE this container from auto-updates:
+    #   - com.getarcaneapp.arcane.updater=false
+
+    deploy:
+      resources:
+        reservations:
+          memory: 256M
+        limits:
+          cpus: "1.0"
+          memory: 2G
+
+networks:
+  shared:
+    external: true
+    name: ${SHARED_NETWORK}
