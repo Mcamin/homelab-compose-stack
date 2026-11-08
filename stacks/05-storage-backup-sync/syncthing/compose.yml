@@ -50,8 +50,8 @@ services:
     #   - traefik.http.services.syncthing.loadbalancer.server.port=8384
     #
     #   - diun.enable=true
-    #   # Protect this data-bearing service from unattended Tugtainer updates.
-    #   - dev.quenary.tugtainer.protected=true
+    #   # Protect this data-bearing service from unattended Arcane updates.
+    #   - com.getarcaneapp.arcane.updater=false
 
 networks:
   proxy:

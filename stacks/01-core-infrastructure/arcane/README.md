@@ -10,7 +10,7 @@ through the Docker socket:
 - persistent application data (users, settings, registered environments)
 - Docker socket access for local container/stack management
 - optional Traefik labels
-- optional Diun/Tugtainer update label
+- optional Diun/Arcane update label
 - reusable shared networking
 
 If the socket belongs to a **Swarm manager**, the same "Local Docker" environment

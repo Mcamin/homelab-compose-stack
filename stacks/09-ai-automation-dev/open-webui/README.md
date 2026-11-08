@@ -9,7 +9,7 @@ This stack provides a Docker Compose deployment for Open WebUI with:
 - persistent application data
 - centralized environment-driven configuration
 - optional Traefik integration
-- optional Diun/Tugtainer updates
+- optional Diun/Arcane updates
 - support for local (Ollama) and external API backends
 - optional RAG (retrieval-augmented generation) via web search
 
@@ -115,12 +115,13 @@ To enable:
 
 ---
 
-### Diun/Tugtainer
+### Diun/Arcane
 
-Auto-update support is available via label:
+Update notifications (Diun) and auto-update exclusion (Arcane) are available via labels:
 
 ```yaml
 # - diun.enable=true
+# - com.getarcaneapp.arcane.updater=false
 ```
 ---
 ## Companion Stacks

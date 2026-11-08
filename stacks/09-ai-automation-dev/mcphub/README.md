@@ -11,7 +11,7 @@ This stack provides a Docker Compose deployment for MCPHub with:
 - centralized environment-driven configuration
 - pinned MCPHub image version for reproducible upgrades
 - optional Traefik integration
-- optional Diun/Tugtainer updates
+- optional Diun/Arcane updates
 
 ## Configuration
 
@@ -95,12 +95,13 @@ To enable:
 * configure `MCPHUB_DOMAIN`
 * ensure Traefik is running
 
-### Diun/Tugtainer
+### Diun/Arcane
 
-Auto-update support is available via label:
+Update notifications (Diun) and auto-update exclusion (Arcane) are available via labels:
 
 ```yaml
 # - diun.enable=true
+# - com.getarcaneapp.arcane.updater=false
 ```
 
 ## Notes

@@ -30,8 +30,8 @@ services:
     # labels:
     #   # Diun (image-update notifications) - opt in:
     #   - diun.enable=true
-    #   # Tugtainer - uncomment to EXCLUDE this container from auto-updates:
-    #   # - dev.quenary.tugtainer.protected=true
+    #   # Arcane - uncomment to EXCLUDE this container from auto-updates:
+    #   # - com.getarcaneapp.arcane.updater=false
 
   rustdesk-hbbr:
     image: rustdesk/rustdesk-server:${RUSTDESK_VERSION:-latest}
@@ -58,5 +58,5 @@ services:
     # labels:
     #   # Diun (image-update notifications) - opt in:
     #   - diun.enable=true
-    #   # Tugtainer - uncomment to EXCLUDE this container from auto-updates:
-    #   # - dev.quenary.tugtainer.protected=true
+    #   # Arcane - uncomment to EXCLUDE this container from auto-updates:
+    #   # - com.getarcaneapp.arcane.updater=false

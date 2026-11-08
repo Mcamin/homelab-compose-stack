@@ -32,8 +32,8 @@ services:
     #
     #   # Diun (image-update notifications) - opt in:
     #   - diun.enable=true
-    #   # Tugtainer - uncomment to EXCLUDE this container from auto-updates:
-    #   # - dev.quenary.tugtainer.protected=true
+    #   # Arcane - uncomment to EXCLUDE this container from auto-updates:
+    #   # - com.getarcaneapp.arcane.updater=false
 
     # healthcheck:
     #   test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://127.0.0.1:3000/ || exit 1"]

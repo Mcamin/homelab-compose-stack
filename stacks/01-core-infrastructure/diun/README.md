@@ -11,4 +11,4 @@ label commented out — uncomment it on the services you want notifications for.
 ## Notes
 - Mounts the Docker socket **read-only** (it only reads, never acts).
 - Set `DIUN_NTFY_ENDPOINT`/`DIUN_NTFY_TOPIC` (or other Diun notifiers) to get alerts.
-- Pairs with **Tugtainer** if you want a UI that can actually *apply* updates.
+- Pairs with **Arcane** if you want a UI that can actually *apply* updates.

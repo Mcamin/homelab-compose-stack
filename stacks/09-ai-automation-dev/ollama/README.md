@@ -9,7 +9,7 @@ This stack provides a Docker Compose deployment for Ollama with:
 - persistent model storage
 - centralized environment-driven configuration
 - optional Traefik integration
-- optional Diun/Tugtainer updates
+- optional Diun/Arcane updates
 - optional NVIDIA GPU support
 
 ## Configuration
@@ -65,12 +65,13 @@ To enable:
 * configure `OLLAMA_DOMAIN`
 * ensure Traefik is running
 
-### Diun/Tugtainer
+### Diun/Arcane
 
-Auto-update support is available via label:
+Update notifications (Diun) and auto-update exclusion (Arcane) are available via labels:
 
 ```yaml
 # - diun.enable=true
+# - com.getarcaneapp.arcane.updater=false
 ```
 
 ### NVIDIA GPU Support

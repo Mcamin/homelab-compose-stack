@@ -43,8 +43,8 @@ services:
     #
     #   # Diun (image-update notifications) - opt in:
     #   - diun.enable=true
-    #   # Tugtainer - uncomment to EXCLUDE this container from auto-updates:
-    #   # - dev.quenary.tugtainer.protected=true
+    #   # Arcane - uncomment to EXCLUDE this container from auto-updates:
+    #   # - com.getarcaneapp.arcane.updater=false
 
     # Optional healthcheck
     # The official image may not include curl/wget in all versions, so keep this commented unless confirmed.

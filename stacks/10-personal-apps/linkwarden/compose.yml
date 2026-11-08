@@ -60,7 +60,7 @@ services:
     #
     #   - diun.enable=true
     #   # Stateful service with startup migrations: update deliberately.
-    #   - dev.quenary.tugtainer.protected=true
+    #   - com.getarcaneapp.arcane.updater=false
 
   postgres:
     image: postgres:${LINKWARDEN_POSTGRES_VERSION:-16-alpine}
