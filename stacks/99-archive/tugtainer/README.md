@@ -1,5 +1,7 @@
 # Tugtainer
 
+> **Archived.** This stack is no longer used here: [Arcane](../../01-core-infrastructure/arcane/) now handles Compose updates, and services opt out with the label `com.getarcaneapp.arcane.updater=false`. The template is kept for reference and still works on its own.
+
 Web-UI updater for standalone / Compose containers (a maintained alternative to
 Watchtower, with per-container control and rollbacks).
 
